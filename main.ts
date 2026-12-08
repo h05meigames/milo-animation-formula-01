@@ -27,5 +27,11 @@ mkdirSync("/output", { recursive: true });
 writeFileSync("/output/entry.txt", ENTRY, "utf8");
 const written = readFileSync("/output/entry.txt", "utf8");
 if (written !== ENTRY) throw new Error("entry.txt mismatch after write");
-if (ENTRY.length < 1 || ENTRY.length > 1000) throw new Error("entry length outside gate");
+// The sealed scorer gates on UTF-8 BYTES (1-1000), not JS string length
+// (UTF-16 code units) — a non-ASCII edit could pass a char check while
+// failing the byte gate, so validate bytes here too.
+const byteLen = Buffer.byteLength(ENTRY, "utf8");
+if (byteLen < 1 || byteLen > 1000) throw new Error("entry byte length outside gate");
+if (ENTRY.trim().length === 0) throw new Error("entry is whitespace-only");
+if (ENTRY.endsWith("\n")) throw new Error("entry has trailing newline");
 console.log(ENTRY);
